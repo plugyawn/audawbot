@@ -1,0 +1,32 @@
+# Audio processing dependencies for MogDAW
+
+# Stem separation
+demucs>=4.0.0
+
+# MIDI transcription
+basic-pitch>=0.3.0
+
+# MIDI handling
+pretty-midi>=0.2.10
+midiutil>=1.2.1
+
+# Audio analysis
+librosa>=0.10.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Freesound API
+freesound-python>=0.3.0
+
+# Utilities
+soundfile>=0.12.0
+pydub>=0.25.0
+tqdm>=4.65.0
+
+# Testing
+pytest>=7.3.0
+pytest-cov>=4.1.0
