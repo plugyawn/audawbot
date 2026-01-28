@@ -2,6 +2,7 @@
 
 import { state } from './state.js';
 import { ws } from './websocket.js';
+import { game } from './game/index.js';
 
 class ControlsManager {
   constructor() {
@@ -55,6 +56,11 @@ class ControlsManager {
     this.keyboardShortcuts.set('Backspace', {
       description: 'Delete Selected Track',
       action: () => this.deleteSelectedTrack(),
+    });
+
+    this.keyboardShortcuts.set('KeyG', {
+      description: 'Enter Game Mode',
+      action: () => this.enterGame(),
     });
 
     // Bind keyboard listener
@@ -153,6 +159,15 @@ class ControlsManager {
         ws.sendTrackRemove(selected);
         state.set('selectedTrack', null);
       }
+    }
+  }
+
+  enterGame() {
+    // Only enter game if music is playing
+    if (state.get('playing')) {
+      game.enter();
+    } else {
+      state.set('status', 'Generate and play music first to enter game mode');
     }
   }
 

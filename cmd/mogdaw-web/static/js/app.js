@@ -7,6 +7,7 @@ import { chat } from './chat.js';
 import { effects } from './effects.js';
 import { transport } from './transport.js';
 import { controls } from './controls.js';
+import { game } from './game/index.js';
 
 class MogDAWApp {
   constructor() {
@@ -28,6 +29,18 @@ class MogDAWApp {
     effects.init('.effects-panel');
     chat.init();
     controls.init();
+
+    // Initialize game module
+    game.init();
+
+    // Setup game sidebar button
+    document.getElementById('gameBtn')?.addEventListener('click', () => {
+      if (state.get('playing')) {
+        game.enter();
+      } else {
+        state.set('status', 'Generate and play music first to enter game mode');
+      }
+    });
 
     // Setup theme toggle
     this.initTheme();
@@ -96,6 +109,15 @@ class MogDAWApp {
 
   stop() {
     ws.sendStop();
+  }
+
+  // Game API
+  enterGame() {
+    game.enter();
+  }
+
+  exitGame() {
+    game.exit();
   }
 }
 

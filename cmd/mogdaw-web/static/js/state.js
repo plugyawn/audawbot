@@ -46,6 +46,11 @@ class State {
       status: 'Ready',
       streamingMessage: null,
       thinkingMessage: null,
+
+      // Game
+      gameActive: false,
+      gameScore: 0,
+      gameHighScore: parseInt(localStorage.getItem('mogdaw-highscore') || '0', 10),
     };
   }
 

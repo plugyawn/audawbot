@@ -401,7 +401,25 @@ func (s *Server) handleGenerate(conn *websocket.Conn, prompt string) {
 	wantsSong := containsAny(strings.ToLower(prompt), []string{"song", "full", "track", "complete", "arrangement", "structure"})
 
 	var llmPrompt string
-	if wantsSong {
+
+	// If we have existing code, include it as context
+	if s.currentCode != "" {
+		editor := builtin.NewCodeEditor(s.currentCode)
+		loops := editor.GetLoopNames()
+		bpm := editor.GetBPM()
+
+		llmPrompt = fmt.Sprintf(`EXISTING CODE (BPM: %d, Loops: %v):
+%s
+
+USER REQUEST: "%s"
+
+INSTRUCTIONS:
+- If the user wants to ADD something, keep existing loops and add new ones
+- If the user wants to MODIFY something, update the relevant loops
+- If the user wants something COMPLETELY DIFFERENT, you may replace everything
+- All live_loops must total the SAME number of beats
+- Return the COMPLETE code (existing + modifications)`, bpm, loops, s.currentCode, prompt)
+	} else if wantsSong {
 		llmPrompt = fmt.Sprintf(`Create a FULL SONG in Sonic Pi: "%s"
 
 Structure it with sections using the 'at' function for timing:
@@ -425,7 +443,8 @@ Return only code starting with use_bpm.`, prompt)
 Key rules:
 1. All live_loops must have identical total sleep values
 2. For full songs, use 'at' and 'in_thread' to schedule sections
-3. Make it sound professional and groovy`
+3. Make it sound professional and groovy
+4. When given existing code, preserve and build upon it unless asked to replace`
 
 	// Stream the response with thinking
 	s.broadcast(Message{Type: "stream_start", Payload: nil})

@@ -2,6 +2,7 @@
 
 import { state } from './state.js';
 import { ws } from './websocket.js';
+import { game } from './game/index.js';
 
 class TransportManager {
   constructor() {
@@ -91,6 +92,17 @@ class TransportManager {
         <button class="mode-btn" id="fastBtn" title="Fast Mode - Skip thinking">Fast</button>
         <button class="mode-btn" id="loopBtn" title="Loop Mode">Loop</button>
       </div>
+
+      <div class="transport-divider"></div>
+
+      <button class="game-enter-btn" id="gameEnterBtn" title="Enter the music - Bullet hell mode!">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L8 8h8L12 2z"/>
+          <path d="M8 8v10l4 4 4-4V8"/>
+          <circle cx="12" cy="14" r="2" fill="currentColor"/>
+        </svg>
+        ENTER
+      </button>
     `;
   }
 
@@ -148,6 +160,13 @@ class TransportManager {
     document.getElementById('bpmValue')?.addEventListener('click', () => {
       this.editBPM();
     });
+
+    // Game enter button
+    document.getElementById('gameEnterBtn')?.addEventListener('click', () => {
+      if (state.get('playing')) {
+        game.enter();
+      }
+    });
   }
 
   subscribeToState() {
@@ -170,6 +189,10 @@ class TransportManager {
           ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`
           : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
       }
+
+      // Show/hide game enter button
+      const gameEnterBtn = document.getElementById('gameEnterBtn');
+      gameEnterBtn?.classList.toggle('visible', playing);
 
       // Start/stop time counter
       if (playing) {

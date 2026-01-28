@@ -186,14 +186,24 @@ class TimelineManager {
   }
 
   startPlayheadAnimation() {
-    const bpm = state.get('bpm') || 120;
-    const beatDuration = 60 / bpm; // seconds per beat
-    const totalBeats = 4; // Assuming 4-beat loops
+    this.playbackStartTime = performance.now();
+    this.playbackStartBeat = state.get('position') || 0;
 
     const animate = () => {
       if (state.get('playing')) {
-        const now = performance.now() / 1000;
-        this.playheadPosition = (now / beatDuration) % totalBeats / totalBeats * 100;
+        const bpm = state.get('bpm') || 120;
+        const beatDuration = 60000 / bpm; // ms per beat
+        const totalBeats = 4; // Assuming 4-beat loops
+
+        const elapsed = performance.now() - this.playbackStartTime;
+        const beatsElapsed = elapsed / beatDuration;
+        const currentBeat = this.playbackStartBeat + beatsElapsed;
+
+        // Update state position (for game audio sync)
+        state.set('position', currentBeat);
+
+        // Update playhead visual
+        this.playheadPosition = (currentBeat % totalBeats) / totalBeats * 100;
 
         // Update all playheads
         const playheads = this.tracksContainer?.querySelectorAll('.playhead');
