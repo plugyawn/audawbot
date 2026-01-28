@@ -1,0 +1,391 @@
+/* audawbot Glassmorphism - Premium Glass Effects */
+
+/* ========================================
+   BASE GLASS PANEL
+   ======================================== */
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-md));
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: var(--reflection-top);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.glass:hover {
+  background: var(--glass-bg-hover);
+  box-shadow: var(--shadow-glass-hover);
+}
+
+/* ========================================
+   ELEVATED GLASS (Cards, Modals)
+   ======================================== */
+
+.glass-elevated {
+  background: var(--glass-elevated);
+  backdrop-filter: blur(var(--blur-lg));
+  -webkit-backdrop-filter: blur(var(--blur-lg));
+  border: 1px solid var(--glass-elevated-border);
+  box-shadow: var(--shadow-elevated);
+  position: relative;
+}
+
+.glass-elevated::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255,255,255,0.6) 20%,
+    rgba(255,255,255,0.6) 80%,
+    transparent 100%
+  );
+}
+
+/* ========================================
+   ACCENT GRADIENT DECORATIONS
+   ======================================== */
+
+.accent-line {
+  height: 3px;
+  background: var(--accent-gradient);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-accent);
+}
+
+.accent-line-vertical {
+  width: 3px;
+  background: var(--accent-gradient);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-accent);
+}
+
+.accent-border-left {
+  border-left: 3px solid transparent;
+  border-image: var(--accent-gradient) 1;
+}
+
+.accent-glow {
+  box-shadow:
+    0 0 20px var(--accent-glow),
+    0 0 40px var(--accent-glow-purple);
+}
+
+/* ========================================
+   GLASS BUTTONS
+   ======================================== */
+
+.btn-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-sm));
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-glass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: var(--reflection-shine);
+  pointer-events: none;
+}
+
+.btn-glass:hover {
+  background: var(--glass-bg-hover);
+  box-shadow: var(--shadow-glass-hover);
+  transform: translateY(-1px);
+}
+
+.btn-glass:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-inner);
+}
+
+/* Accent glass button */
+.btn-glass-accent {
+  background: linear-gradient(135deg,
+    rgba(231, 76, 60, 0.15) 0%,
+    rgba(155, 89, 182, 0.15) 100%
+  );
+  border: 1px solid rgba(231, 76, 60, 0.3);
+  color: var(--accent-red);
+}
+
+.btn-glass-accent:hover {
+  background: linear-gradient(135deg,
+    rgba(231, 76, 60, 0.25) 0%,
+    rgba(155, 89, 182, 0.25) 100%
+  );
+  box-shadow: var(--shadow-accent);
+}
+
+/* ========================================
+   GLASS INPUT FIELDS
+   ======================================== */
+
+.input-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-sm));
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-inner);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  transition: all var(--transition-normal);
+}
+
+.input-glass:focus {
+  outline: none;
+  border-color: var(--accent-red);
+  box-shadow:
+    var(--shadow-inner),
+    0 0 0 3px rgba(231, 76, 60, 0.15);
+}
+
+.input-glass::placeholder {
+  color: var(--text-muted);
+}
+
+/* ========================================
+   GLASS CARDS
+   ======================================== */
+
+.card-glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-md));
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-glass);
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition-normal);
+}
+
+.card-glass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    var(--glass-border) 50%,
+    transparent 100%
+  );
+}
+
+.card-glass:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Card with accent border */
+.card-glass-accent {
+  border-left: 3px solid;
+  border-image: var(--accent-gradient) 1;
+}
+
+/* ========================================
+   3D ISOMETRIC EFFECTS
+   ======================================== */
+
+.isometric-lift {
+  transform: perspective(1000px) rotateX(2deg);
+  transform-origin: bottom center;
+}
+
+.isometric-lift:hover {
+  transform: perspective(1000px) rotateX(0deg) translateY(-4px);
+}
+
+/* Layered depth effect */
+.depth-layer {
+  position: relative;
+}
+
+.depth-layer::after {
+  content: '';
+  position: absolute;
+  inset: 4px -4px -4px 4px;
+  background: var(--glass-shadow);
+  border-radius: inherit;
+  z-index: -1;
+  opacity: 0.5;
+  filter: blur(8px);
+}
+
+/* ========================================
+   SCROLLBAR STYLING
+   ======================================== */
+
+.glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-border) transparent;
+}
+
+.glass-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.glass-scroll::-webkit-scrollbar-thumb {
+  background: var(--glass-border);
+  border-radius: var(--radius-full);
+}
+
+.glass-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255,255,255,0.2) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+  50% {
+    box-shadow: 0 0 30px var(--accent-glow), 0 0 40px var(--accent-glow-purple);
+  }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Fade out animation */
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-10px); }
+}
+
+.fade-out {
+  animation: fadeOut 0.3s ease-out forwards;
+}
+
+/* ========================================
+   REFLECTIVE SURFACES
+   ======================================== */
+
+.reflective {
+  position: relative;
+}
+
+.reflective::after {
+  content: '';
+  position: absolute;
+  bottom: -100%;
+  left: 0;
+  right: 0;
+  height: 100%;
+  background: inherit;
+  transform: scaleY(-1);
+  opacity: 0.15;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 50%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* ========================================
+   FROSTED BORDER EFFECT
+   ======================================== */
+
+.frosted-border {
+  position: relative;
+}
+
+.frosted-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    transparent 100%
+  );
+  border-radius: inherit;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: xor;
+  -webkit-mask-composite: xor;
+  padding: 1px;
+  pointer-events: none;
+}
+
+/* ========================================
+   NOISE TEXTURE
+   ======================================== */
+
+.noise-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.02;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  border-radius: inherit;
+}

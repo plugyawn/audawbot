@@ -1,0 +1,471 @@
+/* MogDAW Timeline - Tracks & Waveforms */
+
+/* ========================================
+   TIMELINE CONTAINER
+   ======================================== */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 200px;
+}
+
+/* ========================================
+   TRACK LANE
+   ======================================== */
+
+.track {
+  display: grid;
+  grid-template-columns: var(--track-header-width) 1fr;
+  height: var(--track-height);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-sm));
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-glass);
+  position: relative;
+}
+
+/* Reflection highlight at top */
+.track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255,255,255,0.4) 20%,
+    rgba(255,255,255,0.4) 80%,
+    transparent 100%
+  );
+  z-index: 1;
+}
+
+.track:hover {
+  border-color: var(--glass-elevated-border);
+  box-shadow: var(--shadow-glass-hover);
+  transform: translateY(-1px);
+}
+
+.track.selected {
+  border-color: var(--accent-red);
+  box-shadow:
+    var(--shadow-glass),
+    0 0 0 2px rgba(231, 76, 60, 0.2);
+}
+
+.track.muted {
+  opacity: 0.5;
+}
+
+/* ========================================
+   TRACK HEADER
+   ======================================== */
+
+.track-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-glass);
+  border-right: 1px solid var(--border-subtle);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.track-color {
+  width: 4px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.track-color.drums { background: var(--track-drums); }
+.track-color.bass { background: var(--track-bass); }
+.track-color.synth { background: var(--track-synth); }
+.track-color.chords { background: var(--track-chords); }
+.track-color.fx { background: var(--track-fx); }
+.track-color.sample { background: var(--track-sample); }
+
+.track-info {
+  flex: 1;
+  min-width: 60px;
+  overflow: hidden;
+}
+
+.track-name {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.track-type {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+  letter-spacing: 0.02em;
+}
+
+/* Track controls */
+.track-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Volume control */
+.track-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.track-volume-slider {
+  width: 50px;
+  height: 3px;
+}
+
+.track-volume-value {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  width: 28px;
+  text-align: right;
+}
+
+/* Level meter in header */
+.track-meter {
+  display: flex;
+  gap: 1px;
+}
+
+/* Delete button (shows on hover) */
+.track-delete {
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.track:hover .track-delete {
+  opacity: 1;
+}
+
+/* ========================================
+   TRACK WAVEFORM AREA
+   ======================================== */
+
+.track-waveform {
+  position: relative;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Waveform canvas */
+.waveform-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Beat grid overlay */
+.beat-grid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.beat-line {
+  flex: 1;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.beat-line:last-child {
+  border-right: none;
+}
+
+.beat-line.downbeat {
+  border-right-color: var(--border-default);
+}
+
+/* Playhead */
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+  z-index: 10;
+  transform: translateX(-1px);
+}
+
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: var(--radius-full);
+}
+
+/* Loop region */
+.loop-region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent-muted);
+  border-left: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  opacity: 0.5;
+}
+
+/* ========================================
+   WAVEFORM STYLES
+   ======================================== */
+
+/* Base waveform - filled */
+.waveform-fill {
+  fill: currentColor;
+  opacity: 0.8;
+}
+
+/* Waveform outline */
+.waveform-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+/* Track-specific waveform colors */
+.track.drums .waveform-fill { color: var(--track-drums); }
+.track.bass .waveform-fill { color: var(--track-bass); }
+.track.synth .waveform-fill { color: var(--track-synth); }
+.track.chords .waveform-fill { color: var(--track-chords); }
+.track.fx .waveform-fill { color: var(--track-fx); }
+.track.sample .waveform-fill { color: var(--track-sample); }
+
+/* Muted track waveform */
+.track.muted .waveform-fill {
+  opacity: 0.3;
+}
+
+/* ========================================
+   BEAT HITS (existing feature)
+   ======================================== */
+
+.beat-markers {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.beat {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.beat-hit {
+  border-radius: var(--radius-full);
+  animation: beatPulse 0.5s ease-out infinite;
+}
+
+.beat-hit.kick {
+  width: 12px;
+  height: 12px;
+  background: var(--track-drums);
+}
+
+.beat-hit.snare {
+  width: 10px;
+  height: 10px;
+  background: var(--color-info);
+}
+
+.beat-hit.hat {
+  width: 6px;
+  height: 6px;
+  background: var(--color-warning);
+}
+
+.beat-hit.synth {
+  width: 8px;
+  height: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--track-synth);
+}
+
+@keyframes beatPulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0.3;
+  }
+}
+
+/* ========================================
+   EMPTY STATE
+   ======================================== */
+
+.timeline-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--space-8);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.timeline-empty-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-4);
+  opacity: 0.5;
+}
+
+.timeline-empty h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.timeline-empty p {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.05em;
+}
+
+/* ========================================
+   TIMELINE RULER
+   ======================================== */
+
+.timeline-ruler {
+  height: 24px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--space-3);
+  font-family: var(--font-terminal);
+  font-size: 14px;
+  color: var(--text-muted);
+  user-select: none;
+  letter-spacing: 0.05em;
+}
+
+.ruler-marker {
+  position: absolute;
+  bottom: 0;
+}
+
+.ruler-marker.bar {
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+
+/* ========================================
+   CODE PREVIEW
+   ======================================== */
+
+.code-preview {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  margin-top: var(--space-4);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.code-preview pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+.code-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.code-preview-title {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+/* ========================================
+   DRAG HANDLES
+   ======================================== */
+
+.track-drag-handle {
+  width: 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.track:hover .track-drag-handle {
+  opacity: 0.5;
+}
+
+.track-drag-handle:hover {
+  opacity: 1 !important;
+}
+
+.track-drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-dot {
+  width: 3px;
+  height: 3px;
+  background: var(--text-muted);
+  border-radius: var(--radius-full);
+}

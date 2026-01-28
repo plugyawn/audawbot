@@ -29,10 +29,21 @@ var upgrader = websocket.Upgrader{
 }
 
 type Server struct {
-	clients    map[*websocket.Conn]bool
-	clientsMu  sync.RWMutex
+	clients     map[*websocket.Conn]bool
+	clientsMu   sync.RWMutex
 	currentCode string
-	fastMode   bool
+	fastMode    bool
+	trackStates map[string]*TrackState
+	trackMu     sync.RWMutex
+}
+
+// TrackState holds UI state for each track
+type TrackState struct {
+	Name   string  `json:"name"`
+	Muted  bool    `json:"muted"`
+	Soloed bool    `json:"soloed"`
+	Volume float64 `json:"volume"`
+	Color  string  `json:"color"`
 }
 
 type Message struct {
@@ -55,11 +66,40 @@ type Loop struct {
 	Samples []string `json:"samples"`
 	Synths  []string `json:"synths"`
 	Beats   float64  `json:"beats"`
+	Type    string   `json:"type,omitempty"`
+	Muted   bool     `json:"muted,omitempty"`
+	Soloed  bool     `json:"soloed,omitempty"`
+	Volume  float64  `json:"volume,omitempty"`
+}
+
+// Request types for track controls
+type TrackMuteRequest struct {
+	Track string `json:"track"`
+	Muted bool   `json:"muted"`
+}
+
+type TrackSoloRequest struct {
+	Track  string `json:"track"`
+	Soloed bool   `json:"soloed"`
+}
+
+type TrackVolumeRequest struct {
+	Track  string  `json:"track"`
+	Volume float64 `json:"volume"`
+}
+
+type TrackRemoveRequest struct {
+	Track string `json:"track"`
+}
+
+type BPMChangeRequest struct {
+	BPM int `json:"bpm"`
 }
 
 func main() {
 	server := &Server{
-		clients: make(map[*websocket.Conn]bool),
+		clients:     make(map[*websocket.Conn]bool),
+		trackStates: make(map[string]*TrackState),
 	}
 
 	// Setup Freesound credentials from environment or defaults
@@ -131,8 +171,201 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 			s.fastMode = !s.fastMode
 			builtin.SetFastMode(s.fastMode)
 			s.broadcast(Message{Type: "fast_mode", Payload: s.fastMode})
+
+		case "track_mute":
+			var req TrackMuteRequest
+			data, _ := json.Marshal(msg.Payload)
+			json.Unmarshal(data, &req)
+			s.handleTrackMute(req.Track, req.Muted)
+
+		case "track_solo":
+			var req TrackSoloRequest
+			data, _ := json.Marshal(msg.Payload)
+			json.Unmarshal(data, &req)
+			s.handleTrackSolo(req.Track, req.Soloed)
+
+		case "track_volume":
+			var req TrackVolumeRequest
+			data, _ := json.Marshal(msg.Payload)
+			json.Unmarshal(data, &req)
+			s.handleTrackVolume(req.Track, req.Volume)
+
+		case "track_remove":
+			var req TrackRemoveRequest
+			data, _ := json.Marshal(msg.Payload)
+			json.Unmarshal(data, &req)
+			s.handleTrackRemove(req.Track)
+
+		case "bpm_change":
+			var req BPMChangeRequest
+			data, _ := json.Marshal(msg.Payload)
+			json.Unmarshal(data, &req)
+			s.handleBPMChange(req.BPM)
+
+		case "play":
+			s.handlePlay()
 		}
 	}
+}
+
+// Track state handlers
+
+func (s *Server) handleTrackMute(track string, muted bool) {
+	s.trackMu.Lock()
+	if s.trackStates[track] == nil {
+		s.trackStates[track] = &TrackState{Name: track, Volume: 1.0}
+	}
+	s.trackStates[track].Muted = muted
+	s.trackMu.Unlock()
+
+	log.Printf("Track %s muted: %v", track, muted)
+
+	// Broadcast updated track states
+	s.broadcastTrackStates()
+}
+
+func (s *Server) handleTrackSolo(track string, soloed bool) {
+	s.trackMu.Lock()
+	if s.trackStates[track] == nil {
+		s.trackStates[track] = &TrackState{Name: track, Volume: 1.0}
+	}
+	s.trackStates[track].Soloed = soloed
+	s.trackMu.Unlock()
+
+	log.Printf("Track %s soloed: %v", track, soloed)
+
+	// Broadcast updated track states
+	s.broadcastTrackStates()
+}
+
+func (s *Server) handleTrackVolume(track string, volume float64) {
+	s.trackMu.Lock()
+	if s.trackStates[track] == nil {
+		s.trackStates[track] = &TrackState{Name: track, Volume: 1.0}
+	}
+	s.trackStates[track].Volume = volume
+	s.trackMu.Unlock()
+
+	log.Printf("Track %s volume: %.2f", track, volume)
+}
+
+func (s *Server) handleTrackRemove(track string) {
+	log.Printf("Removing track: %s", track)
+
+	// Use the code editor to remove the loop
+	ed := builtin.NewCodeEditor(s.currentCode)
+	if ed.RemoveLoop(track) {
+		s.currentCode = ed.GetCode()
+		builtin.SetCurrentCode(s.currentCode)
+
+		// Remove track state
+		s.trackMu.Lock()
+		delete(s.trackStates, track)
+		s.trackMu.Unlock()
+
+		// Replay the modified code
+		builtin.StopAll()
+		time.Sleep(100 * time.Millisecond)
+		if err := builtin.PlayCode(s.currentCode); err != nil {
+			s.broadcast(Message{Type: "error", Payload: err.Error()})
+			return
+		}
+
+		s.broadcastCode(s.currentCode)
+		s.broadcast(Message{Type: "status", Payload: fmt.Sprintf("Removed track '%s'", track)})
+	} else {
+		s.broadcast(Message{Type: "warning", Payload: fmt.Sprintf("Track '%s' not found", track)})
+	}
+}
+
+func (s *Server) handleBPMChange(bpm int) {
+	if bpm < 20 || bpm > 300 {
+		s.broadcast(Message{Type: "warning", Payload: "BPM must be between 20 and 300"})
+		return
+	}
+
+	log.Printf("Changing BPM to: %d", bpm)
+
+	// Use the code editor to change BPM
+	ed := builtin.NewCodeEditor(s.currentCode)
+	ed.SetBPM(bpm)
+	s.currentCode = ed.GetCode()
+	builtin.SetCurrentCode(s.currentCode)
+
+	// Replay the modified code
+	builtin.StopAll()
+	time.Sleep(100 * time.Millisecond)
+	if err := builtin.PlayCode(s.currentCode); err != nil {
+		s.broadcast(Message{Type: "error", Payload: err.Error()})
+		return
+	}
+
+	s.broadcastCode(s.currentCode)
+	s.broadcast(Message{Type: "status", Payload: fmt.Sprintf("BPM changed to %d", bpm)})
+}
+
+func (s *Server) handlePlay() {
+	if s.currentCode == "" {
+		s.broadcast(Message{Type: "status", Payload: "No code to play. Generate music first."})
+		return
+	}
+
+	log.Printf("Replaying current code")
+
+	// Stop any currently playing code first
+	builtin.StopAll()
+	time.Sleep(100 * time.Millisecond)
+
+	// Play the stored code
+	if err := builtin.PlayCode(s.currentCode); err != nil {
+		s.broadcast(Message{Type: "error", Payload: err.Error()})
+		return
+	}
+
+	s.broadcastCode(s.currentCode)
+	s.broadcast(Message{Type: "status", Payload: "Playing!"})
+}
+
+func (s *Server) broadcastTrackStates() {
+	s.trackMu.RLock()
+	states := make(map[string]*TrackState)
+	for k, v := range s.trackStates {
+		states[k] = v
+	}
+	s.trackMu.RUnlock()
+
+	s.broadcast(Message{
+		Type: "track_state",
+		Payload: map[string]interface{}{
+			"tracks": states,
+		},
+	})
+}
+
+// getUIContext returns a string describing the current UI state for LLM context
+func (s *Server) getUIContext() string {
+	s.trackMu.RLock()
+	defer s.trackMu.RUnlock()
+
+	if len(s.trackStates) == 0 {
+		return "No track state changes"
+	}
+
+	var parts []string
+	for name, state := range s.trackStates {
+		status := "playing"
+		if state.Muted {
+			status = "muted"
+		} else if state.Soloed {
+			status = "soloed"
+		}
+		if state.Volume != 1.0 {
+			parts = append(parts, fmt.Sprintf("%s: %s at %.0f%% volume", name, status, state.Volume*100))
+		} else {
+			parts = append(parts, fmt.Sprintf("%s: %s", name, status))
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 func (s *Server) handleGenerate(conn *websocket.Conn, prompt string) {
@@ -590,6 +823,22 @@ func (s *Server) sendCode(conn *websocket.Conn, code string) {
 	loops := parseLoops(code)
 	bpm := parseBPM(code)
 
+	// Enrich loops with type classification and track states
+	s.trackMu.RLock()
+	for i := range loops {
+		loops[i].Type = classifyTrackType(&loops[i])
+
+		// Apply track state if exists
+		if state, ok := s.trackStates[loops[i].Name]; ok {
+			loops[i].Muted = state.Muted
+			loops[i].Soloed = state.Soloed
+			loops[i].Volume = state.Volume
+		} else {
+			loops[i].Volume = 1.0
+		}
+	}
+	s.trackMu.RUnlock()
+
 	resp := CodeResponse{
 		Code:  code,
 		Loops: loops,
@@ -603,9 +852,25 @@ func (s *Server) broadcastCode(code string) {
 	loops := parseLoops(code)
 	bpm := parseBPM(code)
 
+	// Enrich loops with type classification and track states
+	s.trackMu.RLock()
+	for i := range loops {
+		loops[i].Type = classifyTrackType(&loops[i])
+
+		// Apply track state if exists
+		if state, ok := s.trackStates[loops[i].Name]; ok {
+			loops[i].Muted = state.Muted
+			loops[i].Soloed = state.Soloed
+			loops[i].Volume = state.Volume
+		} else {
+			loops[i].Volume = 1.0
+		}
+	}
+	s.trackMu.RUnlock()
+
 	log.Printf("Broadcasting code with %d loops, BPM: %d", len(loops), bpm)
 	for _, l := range loops {
-		log.Printf("  Loop: %s, samples: %v, synths: %v, beats: %.1f", l.Name, l.Samples, l.Synths, l.Beats)
+		log.Printf("  Loop: %s, type: %s, samples: %v, synths: %v, beats: %.1f", l.Name, l.Type, l.Samples, l.Synths, l.Beats)
 	}
 
 	resp := CodeResponse{
@@ -615,6 +880,35 @@ func (s *Server) broadcastCode(code string) {
 	}
 
 	s.broadcast(Message{Type: "code", Payload: resp})
+}
+
+// classifyTrackType determines the track type based on loop content
+func classifyTrackType(loop *Loop) string {
+	name := strings.ToLower(loop.Name)
+	samples := strings.ToLower(strings.Join(loop.Samples, " "))
+	synths := strings.ToLower(strings.Join(loop.Synths, " "))
+	all := name + " " + samples + " " + synths
+
+	if regexp.MustCompile(`drum|kick|snare|hat|bd_|sn_|hat_|beat|perc`).MatchString(all) {
+		return "drums"
+	}
+	if regexp.MustCompile(`bass|sub|low`).MatchString(all) {
+		return "bass"
+	}
+	if regexp.MustCompile(`chord|pad|keys|piano`).MatchString(all) {
+		return "chords"
+	}
+	if regexp.MustCompile(`fx|effect|noise|ambient|vinyl`).MatchString(all) {
+		return "fx"
+	}
+	if regexp.MustCompile(`sample|loop_`).MatchString(all) {
+		return "sample"
+	}
+	if regexp.MustCompile(`synth|lead|saw|square|sine|melody`).MatchString(all) {
+		return "synth"
+	}
+
+	return "synth" // Default
 }
 
 func (s *Server) broadcast(msg Message) {
